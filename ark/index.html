@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <!-- The page may only talk to its own site. -->
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; connect-src 'self' blob:; img-src 'self' blob: data: https://lh3.googleusercontent.com https://profile.line-scdn.net; style-src 'self' 'unsafe-inline'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>約櫃和至聖所</title>
 <meta name="description" content="讀出埃及記二十五章，看約櫃一件一件作成，再用手機把它照真實的大小放在地上。">
 <meta name="theme-color" content="#1c2354">
@@ -24,6 +24,7 @@
 <meta name="apple-mobile-web-app-title" content="約櫃和至聖所">
 <link rel="preload" href="fonts/serif.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="app.css">
+<link rel="stylesheet" href="../assets/auth-admin.css">
 <link rel="modulepreload" href="js/text.js"><link rel="modulepreload" href="js/config.js">
 </head>
 <body data-step="start">
@@ -54,6 +55,7 @@
 <dialog id="noBox"><form method="dialog"><button class="close" data-close></button></form><h2 id="noHead"></h2><p id="noBody"></p><img id="noQR" src="" alt="" width="200" height="200" hidden><p id="noUrl"></p><a id="noOpen" class="big" hidden></a><button id="noCopy" class="big" type="button" hidden></button></dialog>
 
 <div id="xr" hidden><p id="xrSay" role="status"></p><p id="xrSpace"></p><div><button id="xrAgain" type="button"></button><button id="xrQuit" type="button"></button></div></div>
+<script type="module" src="../assets/auth-admin.js"></script>
 <script type="module" src="js/app.js"></script>
 </body>
 </html>

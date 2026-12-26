@@ -5,7 +5,7 @@ import { TEXT } from './i18n.js';
 import { drawScenes } from './scenes.js';
 import { Tracker } from './tracker.js';
 
-export const VERSION = '1.4.0';
+export const VERSION = '1.5.0';
 const DATE = '2026/12/26';
 const MAX_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
@@ -206,6 +206,7 @@ let lock; async function awake() { try { lock = await navigator.wakeLock?.reques
 async function openCamera() {
   show('camera'); center(false); more(); if (!loading) prepare(); fetchFor(S.filter);
   if (S.filter.face && ready) hint(T().hints[S.filter.id] || '');
+  window.__arcamTrack?.('camera_open', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang });
   await startCamera(); resize();
 }
 async function flip() {
@@ -238,7 +239,7 @@ for (const id of ['help', 'helpStart']) $(id).onclick = () => $('helpBox').showM
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 $('setMirror').checked = S.mirror; $('setMirror').onchange = (e) => keep.set('mirror', S.mirror = e.target.checked);
 $('setCompat').checked = S.compat; $('setCompat').onchange = (e) => { keep.set('compat', S.compat = e.target.checked); if (tracker.files) { ready = false; prepare(); } };
-for (const id of ['langStart', 'langBox']) $(id).onclick = () => { keep.set('lang', S.lang = S.lang === 'zh' ? 'en' : 'zh'); words(); };
+for (const id of ['langStart', 'langBox']) $(id).onclick = () => { keep.set('lang', S.lang = S.lang === 'zh' ? 'en' : 'zh'); words(); window.__arcamTrack?.('lang_switch', { lang: S.lang }); };
 
 // ---------- filter tray ----------
 let painting = 0;
@@ -273,6 +274,7 @@ function choose(f) {
   if (f.face && !ready && !loading) prepare(); fetchFor(f);
   for (const b of $('strip').children) b.setAttribute('aria-pressed', b.dataset.id === f.id);
   center(); group(); const waiting = f.cut && !extra.cut; if (!waiting) hint(!f.face || ready ? T().hints[f.id] || T().filters[f.id] : hintLoading(), 2600);
+  window.__arcamTrack?.('filter_select', { filterId: f.id, filterGroup: groupOf(f.id), lang: S.lang });
 }
 const hintLoading = () => (loading ? $('hint').textContent : T().faceNet);
 function step(d) { const i = FILTERS.indexOf(S.filter); choose(FILTERS[(i + d + FILTERS.length) % FILTERS.length]); }
@@ -324,7 +326,7 @@ $('shutter').onclick = async () => {
     if (S.timer && !S.photo && !(await countdown())) return;
     if (S.mode === 'video' && !S.photo) { await startRecording(); return; }
     $('flash').classList.remove('go1'); void $('flash').offsetWidth; $('flash').classList.add('go1'); navigator.vibrate?.(12);
-    const blob = await takePhoto(); if (blob) result(blob, 'jpg');
+    const blob = await takePhoto(); if (blob) { window.__arcamTrack?.('photo_capture', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang }); result(blob, 'jpg'); }
   } finally { S.busy = false; }
 };
 
@@ -353,7 +355,7 @@ async function startRecording() {
   r.onerror = () => { S.rec = null; done(); hint(T().recFail, 4000); };
   const tick = setInterval(() => { const s = (performance.now() - began) / 1000; $('recTime').textContent = `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`; document.querySelector('#shutter .arc').style.strokeDasharray = `${Math.min(100, (s / MAX_SECONDS) * 100)} 100`; if (s >= MAX_SECONDS) stopRecording(); }, 200);
   const done = () => { clearInterval(tick); body.classList.remove('recording'); $('rec').hidden = true; document.querySelector('#shutter .arc').style.strokeDasharray = ''; out.getVideoTracks().forEach((t) => t.stop()); labelShutter(); tools(); resize(); };
-  r.onstop = () => { const ok = !!S.rec; S.rec = null; done(); if (!ok) return; const type = (r.mimeType || kind() || 'video/mp4').split(';')[0]; const blob = new Blob(parts, { type }); if (blob.size < 1000) hint(T().recFail, 4000); else result(blob, type.includes('webm') ? 'webm' : 'mp4', silent); };
+  r.onstop = () => { const ok = !!S.rec; S.rec = null; done(); if (!ok) return; const type = (r.mimeType || kind() || 'video/mp4').split(';')[0]; const blob = new Blob(parts, { type }); if (blob.size < 1000) hint(T().recFail, 4000); else { window.__arcamTrack?.('video_record', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang, meta: { silent } }); result(blob, type.includes('webm') ? 'webm' : 'mp4', silent); } };
   S.rec = r; r.start(1000); navigator.vibrate?.(12); hint('');
   $('recTime').textContent = '0:00'; $('rec').hidden = false; body.classList.add('recording'); labelShutter(); tools();
 }
@@ -376,8 +378,9 @@ function result(blob, ext, silent = false) {
   $('save').onclick = () => (iOS && can ? share() : download()); $('share').onclick = share;
   show('result'); $('save').focus({ preventScroll: true });
 }
-async function share() { try { await navigator.share({ files: [shot.file] }); } catch (e) { if (e.name !== 'AbortError') download(); } }
+async function share() { window.__arcamTrack?.('result_share', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang }); try { await navigator.share({ files: [shot.file] }); } catch (e) { if (e.name !== 'AbortError') download(); } }
 function download() {
+  window.__arcamTrack?.('result_save', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang });
   const a = document.createElement('a'); a.href = shot.url; a.download = shot.name; body.append(a); a.click(); a.remove();
   $('shotNote').textContent = APP ? T().holdHint : T().saved;
 }
@@ -398,6 +401,7 @@ async function readPicture(e, most) {
 $('bgFile').onchange = async (e) => { const cv = await readPicture(e, 1600); if (cv) S.bg = cv; };
 $('file').onchange = async (e) => {
   const cv = await readPicture(e, 2400); if (!cv) return;
+  window.__arcamTrack?.('photo_pick', { filterId: S.filter.id, filterGroup: groupOf(S.filter.id), lang: S.lang });
   stopCamera(); $('trouble').hidden = true; S.photo = cv; memory.clear(); fresh(); more(); fetchFor(S.filter); show('camera'); resize(); center(false); tools(); if (!loading) prepare();
 };
 
@@ -420,5 +424,6 @@ document.addEventListener('visibilitychange', () => {
 addEventListener('pagehide', () => { stopCamera(); closeMic(); });
 
 buildStrip(); words(); requestAnimationFrame(loop);
+window.__arcamTrack?.('page_view', { lang: S.lang });
 if ('serviceWorker' in navigator && isSecureContext && !window.AR_TEST) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
 if (window.AR_TEST) window.AR = { S, synced, spriteLoad, tracker, memory, choose, setMode, takePhoto, compose, source, cut, result, more, prepare, frameOf, extra, view, FILTERS, get ready() { return ready; } };

@@ -1,0 +1,8 @@
+name = "ar-cam"
+pages_build_output_dir = "."
+compatibility_date = "2026-11-25"
+
+[[d1_databases]]
+binding = "DB"
+database_name = "ar-cam-db"
+database_id = "eea1bff8-f278-4981-b570-c74ade89f673"

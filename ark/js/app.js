@@ -57,6 +57,7 @@ function helpDialog() {
 /* ---------- placing it on the floor ---------- */
 let warmed = false; function warm() { if (warmed) return; warmed = true; ready.then(() => { if (kind === 'webxr') import('./xr.js'); }); }
 async function place(what) {
+  window.__arcamTrack?.('ark_ar_launch', { scene: what, lang, meta: { kind } });
   const t = T();
   if (kind === 'quicklook') { // the iPhone's own AR screen; true size only, no pinching to another size
     const a = el('a', { rel: 'ar', href: new URL(`models/${what}-${lang}.usdz?v=${VERSION}#allowsContentScaling=0`, location.href).href }); a.append(document.createElement('img')); a.click(); return;
@@ -84,12 +85,13 @@ function inApp(what) { // LINE opens links that carry this parameter in the phon
 }
 
 /* ---------- start ---------- */
-$('lang').onclick = () => { lang = T().otherLang; try { localStorage.setItem('arcam.lang', JSON.stringify(lang)); } catch { /* private window */ } draw(); stage?.setWords(T(), FONT); fontReady(); };
+$('lang').onclick = () => { lang = T().otherLang; try { localStorage.setItem('arcam.lang', JSON.stringify(lang)); } catch { /* private window */ } draw(); stage?.setWords(T(), FONT); fontReady(); window.__arcamTrack?.('lang_switch', { scene: step, lang }); };
 $('help').onclick = helpDialog; $('tDims').onclick = () => { stage.toggle('dims'); marks(); }; $('tMan').onclick = () => { stage.toggle('man'); marks(); }; $('tInside').onclick = () => go(step === 'inside' ? 'room' : 'inside');
 for (const d of document.querySelectorAll('dialog')) d.addEventListener('click', (e) => { if (e.target === d) d.close(); });
 $('xr').addEventListener('beforexrselect', (e) => { if (e.target.closest('button')) e.preventDefault(); });
 relAR && document.addEventListener('visibilitychange', () => { if (!document.hidden) stage?.wake(); });
 const asked = location.hash.slice(1), noAR = asked.match(/^noar-(ark|room)$/); step = noAR ? noAR[1] : asked === 'ark' || asked === 'room' ? asked : 'start'; draw();
+window.__arcamTrack?.('ark_scene_open', { scene: step, lang });
 const fontReady = () => document.fonts?.load(`40px ArkSerif`, T().title + T().veil + T().plaqueArk.ref).then(() => stage?.setWords(T(), FONT)).catch(() => {});
 (async () => {
   try { const { createStage } = await import('./stage.js'); await document.fonts?.load('40px ArkSerif', T().title).catch(() => {}); stage = createStage($('view'), $('labels'), T()); stage.setWords(T(), FONT); go(step, true); body.dataset.ready = '1'; } catch (e) { console.error(e); $('view').hidden = true; body.dataset.ready = 'flat'; }
