@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<!-- The page may only talk to its own site, so photos and videos cannot be sent anywhere. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'wasm-unsafe-eval'; connect-src 'self' blob:; img-src 'self' blob: data:; media-src 'self' blob:; style-src 'self' 'unsafe-inline'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>召會生活AR相機</title>
+<meta name="description" content="打開網頁就能拍照、錄影，77 款原創 AR 濾鏡會跟着臉走，還能換背景、玩小遊戲。也能把約櫃照真實大小放在地上看。照片和影片只留在你的裝置，不會上傳。">
+<meta name="theme-color" content="#bd3b27">
+<meta property="og:type" content="website">
+<meta property="og:locale" content="zh_TW">
+<meta property="og:title" content="召會生活AR相機">
+<meta property="og:description" content="打開網頁就能拍照、錄影，濾鏡會跟着臉走。照片和影片不會上傳。">
+<meta property="og:url" content="https://ar-cam.pages.dev/">
+<meta property="og:image" content="https://ar-cam.pages.dev/og.jpg?v=1.4.0">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="五位紙雕人物戴着花草、小羊、草帽等濾鏡，旁邊寫着 召會生活AR相機">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon-192.png" type="image/png" sizes="192x192">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="apple-mobile-web-app-title" content="召會生活AR相機">
+<link rel="preload" href="fonts/huninn-ui.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+<link rel="modulepreload" href="js/face.js"><link rel="modulepreload" href="js/filters.js"><link rel="modulepreload" href="js/hero.js"><link rel="modulepreload" href="js/i18n.js"><link rel="modulepreload" href="js/scenes.js"><link rel="modulepreload" href="js/tracker.js">
+</head>
+<body data-screen="start">
+<noscript>這個相機需要 JavaScript。This camera needs JavaScript.</noscript>
+
+<main id="start" class="screen">
+  <button class="lang" id="langStart" type="button" data-t="other">English</button>
+  <h1 data-t="title">召會生活<wbr>AR相機</h1>
+  <p class="lead" data-t="lead">拍照、錄影，濾鏡會跟着臉走。</p>
+  <canvas id="hero" aria-hidden="true"></canvas>
+  <div class="go">
+    <div id="inapp" hidden>
+      <h2 id="inTitle"></h2><p id="inBody"></p>
+      <a id="inOpen" class="big" href="#"></a>
+      <p id="inHow"></p><button id="inCopy" class="big" type="button" data-t="copy">複製網址</button>
+    </div>
+    <button id="open" class="big" type="button" data-t="open">打開相機</button>
+    <button id="pickStart" class="text" type="button" data-t="pick">選一張照片來玩</button>
+    <section id="scenes" aria-labelledby="scenesHead"><h2 id="scenesHead" data-t="scenes">AR 場景</h2><nav id="sceneList" aria-labelledby="scenesHead"></nav></section>
+    <p class="private"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M5.5 9V6.5a4.5 4.5 0 0 1 9 0V9M4 9h12v8H4z"/></svg><span data-t="private">照片和影片只留在你的裝置，不會上傳。</span></p>
+    <footer><button id="helpStart" class="text" type="button" data-t="help">說明</button><a class="text" href="https://isaiah-hub.pages.dev/" data-t="hub">網頁總覽</a><span class="ver"></span></footer>
+  </div>
+</main>
+
+<section id="camera" class="screen" hidden>
+  <div id="stage">
+    <canvas id="view" role="img"></canvas>
+    <div id="glow" aria-hidden="true"></div>
+    <div id="flash" aria-hidden="true"></div>
+    <div id="count" aria-live="assertive"></div>
+    <div id="hint" role="status" aria-live="polite"></div>
+    <button id="help" class="round" type="button" data-label="help"><svg viewBox="0 0 24 24"><path d="M9.2 9.2a2.9 2.9 0 1 1 4 2.7c-.8.4-1.2.9-1.2 1.9"/><circle cx="12" cy="17" r=".6" class="dot"/></svg></button>
+    <div id="mode" role="group"><button type="button" data-mode="photo" data-t="photo">拍照</button><button type="button" data-mode="video" data-t="video">錄影</button></div>
+    <div id="rec" hidden><i></i><span id="recTime">0:00</span></div>
+    <div id="tools">
+      <button id="timer" class="round" type="button" data-label="timer"><svg viewBox="0 0 24 24"><circle cx="12" cy="13.2" r="7.3"/><path d="M12 9v4.2l2.6 1.8M9.6 3h4.8"/></svg><b></b></button>
+      <button id="light" class="round" type="button" data-label="light"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3.9"/><path d="M12 3v2.4M12 18.6V21M3 12h2.4M18.6 12H21M5.6 5.6l1.7 1.7M16.7 16.7l1.7 1.7M18.4 5.6l-1.7 1.7M7.3 16.7l-1.7 1.7"/></svg></button>
+      <button id="look" class="round" type="button" data-label="look"><svg viewBox="0 0 24 24"><circle cx="9.2" cy="9.6" r="5.4"/><circle cx="14.8" cy="9.6" r="5.4"/><circle cx="12" cy="14.6" r="5.4"/></svg></button>
+      <button id="caption" class="round" type="button" data-label="caption"><svg viewBox="0 0 24 24"><path d="M5.5 7.5v-2h13v2M12 5.5v13M9.5 18.5h5"/></svg></button>
+    </div>
+    <div id="trouble" hidden><h2></h2><p></p><a id="troubleOpen" class="big" href="#" hidden></a><button id="retry" class="big" type="button" data-t="retry">再試一次</button><button id="pickTrouble" class="text" type="button" data-t="pick">選一張照片來玩</button></div>
+  </div>
+  <div id="tray">
+    <div id="groups" role="group"></div>
+    <div id="strip" role="group"></div>
+    <div id="controls">
+      <button id="album" class="side" type="button" data-label="album"><svg viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="14" rx="2.4"/><path d="m4 16.5 4.6-4.7 3.9 3.8 2.7-2.6 4.9 4.6"/><circle cx="15.6" cy="9.3" r="1.4"/></svg></button>
+      <button id="shutter" type="button"><svg viewBox="0 0 80 80" aria-hidden="true"><circle class="rim" cx="40" cy="40" r="36"/><circle class="arc" cx="40" cy="40" r="36" pathLength="100"/></svg><i></i></button>
+      <button id="flip" class="side" type="button" data-label="flip"><svg viewBox="0 0 24 24"><path d="M4.4 10.4A7.9 7.9 0 0 1 19 8.2M19.6 13.6A7.9 7.9 0 0 1 5 15.8M19.4 4v4.4H15M4.6 20v-4.4H9"/></svg></button>
+    </div>
+  </div>
+</section>
+
+<section id="result" class="screen" hidden>
+  <div id="shot"></div>
+  <div class="bar">
+    <p id="shotNote" role="status"></p>
+    <div><button id="again" class="ghost" type="button" data-t="again">重拍</button><button id="save" class="big" type="button" data-t="save">儲存</button><button id="share" class="big alt" type="button" data-t="share">分享</button></div>
+  </div>
+</section>
+
+<dialog id="helpBox"><form method="dialog"><button class="close" data-t="done">完成</button></form>
+  <h2 data-t="helpTitle">怎麼用</h2><ul id="tips"></ul>
+  <h2 data-t="setTitle">設定</h2>
+  <label class="set"><span><b data-t="mirror"></b><small data-t="mirrorSub"></small></span><input id="setMirror" type="checkbox" role="switch"></label>
+  <label class="set"><span><b data-t="compat"></b><small data-t="compatSub"></small></span><input id="setCompat" type="checkbox" role="switch"></label>
+  <div class="set"><b data-t="lang"></b><button id="langBox" type="button" class="ghost" data-t="other"></button></div>
+  <h2 data-t="privTitle"></h2><p data-t="priv"></p>
+  <h2 data-t="newTitle"></h2><ul id="news"></ul>
+  <p class="fine" data-t="credits"></p><p class="ver"></p>
+</dialog>
+
+<dialog id="capBox"><form method="dialog">
+  <h2 id="capHead" data-t="capTitle">文字標籤</h2>
+  <input id="capText" type="text" maxlength="20" aria-labelledby="capHead" autocomplete="off" enterkeyhint="done">
+  <label class="set"><b data-t="capDate"></b><input id="capDate" type="checkbox" role="switch"></label>
+  <div class="row"><button id="capClear" class="ghost" type="button" data-t="clear"></button><button class="big" data-t="done"></button></div>
+</form></dialog>
+
+<input id="file" type="file" accept="image/*" hidden><input id="bgFile" type="file" accept="image/*" hidden>
+<video id="cam" playsinline muted autoplay aria-hidden="true"></video>
+<script type="module" src="js/app.js"></script>
+</body>
+</html>
