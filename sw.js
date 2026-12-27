@@ -1,8 +1,8 @@
 // Keeps the app and the filters on the device: fast next time, and usable offline.
-const VERSION = '1.6.0';
+const VERSION = '1.7.0';
 const SHELL = `ar-shell-${VERSION}`;
 const HEAVY = 'ar-mediapipe-0.10.21';
-const FILES = ['./', 'app.css', 'assets/auth-admin.css', 'assets/auth-admin.js', 'manifest.webmanifest', 'fonts/huninn-ui.woff2', 'icons/icon-192.png', 'js/app.js', 'js/face.js', 'js/filters.js', 'js/hero.js', 'js/i18n.js', 'js/scenes.js', 'icons/scene-ark.webp', 'js/tracker.js', 'js/more.js', 'js/funny.js', 'js/guise.js', 'js/gl.js', 'js/cutout.js', 'js/solid/list.js', 'js/solid/solid.js', 'js/solid/pose.js', 'js/solid/light.js', 'js/solid/props.js', 'js/solid/canon.js', 'icons/3d-shades.webp', 'icons/3d-wreath.webp', 'icons/3d-puppy.webp', 'icons/3d-sunhat.webp'];
+const FILES = ['./', 'app.css', 'assets/auth-admin.css', 'assets/auth-admin.js', 'manifest.webmanifest', 'fonts/huninn-ui.woff2', 'icons/icon-192.png', 'js/app.js', 'js/face.js', 'js/filters.js', 'js/hero.js', 'js/i18n.js', 'js/scenes.js', 'icons/scene-ark.webp', 'js/tracker.js', 'js/more.js', 'js/funny.js', 'js/guise.js', 'js/gl.js', 'js/cutout.js', 'js/solid/list.js', 'js/solid/solid.js', 'js/solid/pose.js', 'js/solid/light.js', 'js/solid/props.js', 'js/solid/props2.js', 'js/solid/uv.js', 'js/solid/canon.js', 'icons/3d-shades.webp', 'icons/3d-wreath.webp', 'icons/3d-puppy.webp', 'icons/3d-sunhat.webp', 'icons/3d-glasses.webp', 'icons/3d-astronaut.webp', 'icons/3d-gent.webp', 'icons/3d-straw.webp', 'icons/3d-butterfly.webp', 'icons/3d-olive.webp', 'icons/3d-pilot.webp', 'icons/3d-phones.webp', 'icons/3d-gradcap.webp', 'icons/3d-bird.webp', 'icons/3d-china.webp', 'icons/3d-sakura.webp', 'icons/3d-koi.webp'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open(SHELL).then((c) => c.addAll(FILES.map((f) => new Request(f, { cache: 'reload' })))).then(() => self.skipWaiting())));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('ar-') && k !== SHELL && k !== HEAVY).map((k) => caches.delete(k)))).then(() => self.clients.claim())));
 self.addEventListener('fetch', (e) => {

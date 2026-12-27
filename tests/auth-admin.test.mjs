@@ -735,7 +735,7 @@ test('7. Config files, CSP, service workers, HTML integration, tracking hooks & 
 
   // sw.js & ark/sw.js
   const sw = readFileSync(new URL('sw.js', root), 'utf8');
-  assert.match(sw, /const VERSION = '1\.6\.0'/);
+  assert.match(sw, /const VERSION = '1\.7\.0'/);
   assert.match(sw, /assets\/auth-admin\.js/);
   assert.match(sw, /assets\/auth-admin\.css/);
   assert.match(sw, /u\.pathname\.startsWith\('\/api\/'\)/);

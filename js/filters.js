@@ -522,8 +522,8 @@ export const GROUPS = {
   lens: ['mirror', 'peep', 'kaleido', 'planet', 'waterfall', 'scan', 'puzzle', 'popart', 'pixel'],
   play: ['frog', 'blink', 'lean', 'rank', 'pick', 'ask', 'catch', 'sing'],
   animal: ['lamb', 'lion', 'puppy', 'cat', 'bunny', 'elephant'],
-  nature: ['wreath', 'olive', 'vine', 'butterfly', 'rainbow', 'stars'],
-  dress: ['glasses', 'shades', 'freckles', 'sparkle', 'gent', 'straw', 'sunhat', 'party', 'beanie'],
+  nature: ['wreath', 'olive', 'vine', 'butterfly', 'bird', 'rainbow', 'stars'],
+  dress: ['glasses', 'shades', 'china', 'sakura', 'koi', 'freckles', 'sparkle', 'gent', 'straw', 'sunhat', 'pilot', 'gradcap', 'phones', 'party', 'beanie'],
   scene: ['blur', 'meadow', 'shore', 'mybg'],
   style: ['together', 'polaroid', 'film', 'camcorder', 'comic', 'sketch', 'glitch'],
 };
@@ -569,7 +569,7 @@ export function drawCaption(c, env, text) {
 /** One picture: source image already drawn; adds look, filter and caption. */
 export function decorate(c, { filter, look, faces, env, caption }) {
   applyLook(c, look, env.W, env.H);
-  c.save(); filter.back?.(c, env);
+  c.save(); if (!(filter.solid && env.has3d)) filter.back?.(c, env); // the drawn backdrops belong to the drawn costumes
   const in3d = filter.solid && env.solid?.(c);
   if (filter.draw && !in3d) {
     const order = [...faces].sort((a, b) => a.unit - b.unit); // far to near

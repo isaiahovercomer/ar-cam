@@ -4,7 +4,9 @@ import * as T from '../../vendor/three-face-0.188.0.js';
 import { Head, N } from './pose.js';
 import { Light, normals } from './light.js';
 import { TRIS } from './canon.js';
-import { PROPS } from './props.js';
+import { PROPS as FIRST } from './props.js';
+import { MORE } from './props2.js';
+const PROPS = { ...FIRST, ...MORE };
 const HOME = new URL('../../vendor/props/', import.meta.url).href;
 const V = (x, y, z) => new T.Vector3(x, y, z);
 

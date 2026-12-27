@@ -5,7 +5,7 @@ import { TEXT } from './i18n.js';
 import { drawScenes } from './scenes.js';
 import { Tracker } from './tracker.js';
 
-export const VERSION = '1.6.0';
+export const VERSION = '1.7.0';
 const DATE = '2026/12/27';
 const MAX_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
@@ -119,6 +119,7 @@ function compose(c, src, W, H, dt, { px = 1, flip = false } = {}) {
     drawSrc: (g) => { if (synced() && seen.ok && px === 1 && !flip && !S.photo && seen.width === W && seen.height === H) g.drawImage(seen, 0, 0, W, H); else if (S.filter.cut && extra.cut?.ready && px === 1 && !flip && !S.photo && snap.width === W) g.drawImage(snap, 0, 0, W, H); else drawSource(g, src, W, H); },
     mask: () => (extra.cut?.ready ? extra.cut.mask : null),
     layer() { const w = Math.round(W * px); const h = Math.round(H * px); if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; } const g = layer.getContext('2d'); g.setTransform(px, 0, 0, px, 0, 0); return g; },
+    has3d: !!solid(),
     solid: (g) => { const s3 = solid(); if (!s3) return false; try { const cv = s3.draw(S.filter.solid, W * px, H * px, fit(src, W, H).k * px, clock, dt, px !== 1 || !!S.photo); if (!cv) return true; g.save(); if (src.mirror) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(cv, 0, 0, W, H); g.restore(); return true; } catch (e) { console.warn('solid', e); extra.solid = null; S.no3d = true; return false; } },
     shade: (name, o) => { if (!extra.shade) return null; try { return extra.shade.draw(name, src, fit(src, W, H), W, H, px, clock, o); } catch (e) { console.warn('style', e); extra.shade = null; hint(T().fxFail, 4000); return null; } },
   };

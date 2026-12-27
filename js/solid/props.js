@@ -3,14 +3,14 @@ import * as T from '../../vendor/three-face-0.188.0.js';
 import { BASE } from './pose.js';
 import { TRIS } from './canon.js';
 import { spring } from './solid.js';
-const own = (q, i, c) => q.shape[i * 3 + c] - BASE[i * 3 + c]; // how far this face's point is from the average face's
-const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
+export const own = (q, i, c) => q.shape[i * 3 + c] - BASE[i * 3 + c]; // how far this face's point is from the average face's
+export const ease = (k) => 1 - (1 - Math.min(1, Math.max(0, k))) ** 3;
 /** plain numbers in head space (the files store them packed small) */
-function plain(o) {
+export function plain(o) {
   const g = o.geometry.clone(); for (const n of ['position', 'normal', 'uv']) { const a = g.attributes[n]; if (!a) continue; const f = new Float32Array(a.count * a.itemSize); for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c); g.setAttribute(n, new T.BufferAttribute(f, a.itemSize)); }
   o.updateWorldMatrix(true, false); g.applyMatrix4(o.matrixWorld); return g;
 }
-const cast = (g) => { g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); return g; };
+export const cast = (g) => { g.traverse((o) => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } }); return g; };
 
 const shades = {
   async load(S) {
