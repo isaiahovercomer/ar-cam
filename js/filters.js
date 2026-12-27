@@ -523,7 +523,7 @@ export const GROUPS = {
   play: ['frog', 'blink', 'lean', 'rank', 'pick', 'ask', 'catch', 'sing'],
   animal: ['lamb', 'lion', 'puppy', 'cat', 'bunny', 'elephant'],
   nature: ['wreath', 'olive', 'vine', 'butterfly', 'rainbow', 'stars'],
-  dress: ['glasses', 'shades', 'freckles', 'sparkle', 'gent', 'straw', 'party', 'beanie'],
+  dress: ['glasses', 'shades', 'freckles', 'sparkle', 'gent', 'straw', 'sunhat', 'party', 'beanie'],
   scene: ['blur', 'meadow', 'shore', 'mybg'],
   style: ['together', 'polaroid', 'film', 'camcorder', 'comic', 'sketch', 'glitch'],
 };
@@ -570,11 +570,12 @@ export function drawCaption(c, env, text) {
 export function decorate(c, { filter, look, faces, env, caption }) {
   applyLook(c, look, env.W, env.H);
   c.save(); filter.back?.(c, env);
-  if (filter.draw) {
+  const in3d = filter.solid && env.solid?.(c);
+  if (filter.draw && !in3d) {
     const order = [...faces].sort((a, b) => a.unit - b.unit); // far to near
     order.forEach((f, i) => { c.save(); for (const near of order.slice(i + 1)) behindFace(c, near); filter.draw(c, f, env); c.restore(); });
   }
-  filter.frame?.(c, env); c.restore();
+  if (!in3d) filter.frame?.(c, env); c.restore();
   if (!filter.writes) drawCaption(c, env, caption); // some frames write the words themselves
 }
 

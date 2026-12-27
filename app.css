@@ -117,7 +117,7 @@ input[role=switch]::after{content:"";position:absolute;left:3px;top:3px;width:25
 input[role=switch]:checked{background:#1f7a6c}input[role=switch]:checked::after{transform:translateX(21px)}
 #capText{width:100%;font:inherit;font-size:18px;padding:12px 14px;border:1.5px solid #a58d7f;border-radius:14px;background:#fff;color:var(--ink);margin:6px 0 4px}
 .row{display:flex;gap:10px;margin-top:16px}.row .ghost{flex:none;min-height:54px;border-radius:27px}
-.fine{font-size:14px;color:#6d4b3f;margin-top:26px!important}dialog .ver{font-size:14px;margin-top:8px;text-align:center}
+.fine{font-size:14px;color:#6d4b3f;margin-top:26px!important}.fine+.fine{margin-top:4px!important}.fine a{color:inherit;display:inline-flex;align-items:center;min-height:44px}dialog .ver{font-size:14px;margin-top:8px;text-align:center}
 
 /* short screens and phones held sideways */
 @media(max-height:620px){#groups{padding-bottom:2px}#groups button{min-height:32px;font-size:15px}h1{margin-top:44px;font-size:34px}.lead{font-size:16px;margin-top:4px}#strip canvas{width:50px;height:50px}#shutter{width:68px;height:68px}#shutter i{inset:9px}.recording #shutter i{inset:22px}.side{width:46px;height:46px}.round{width:42px;height:42px}#tools{gap:6px}}

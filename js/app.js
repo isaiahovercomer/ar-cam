@@ -5,8 +5,8 @@ import { TEXT } from './i18n.js';
 import { drawScenes } from './scenes.js';
 import { Tracker } from './tracker.js';
 
-export const VERSION = '1.5.0';
-const DATE = '2026/12/26';
+export const VERSION = '1.6.0';
+const DATE = '2026/12/27';
 const MAX_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
 const body = document.body;
@@ -107,7 +107,9 @@ function drawSource(c, src, W, H) {
 const layer = document.createElement('canvas'); // the cut-out person is put together here
 const seen = document.createElement('canvas'); // the frame the faces were last found in, for filters that cut pieces out of it
 // cut-out filters always wait for that frame; on slow phones every face filter does, so artwork never trails behind the face
-const synced = () => S.filter.face && !!(S.filter.sync || (tracker.slow ||= tracker.runs > 14 && tracker.cost > 45));
+const synced = () => S.filter.face && !!(S.filter.sync || solid() || (tracker.slow ||= tracker.runs > 14 && tracker.cost > 45));
+// a 3D filter is drawn by js/solid/ once that has arrived; until then, or if it cannot run, the flat drawing stands in
+const solid = () => (S.filter.solid && extra.solid?.has(S.filter.solid) ? extra.solid : null);
 const snap = document.createElement('canvas'); // the very frame the outline was found in, so the two never drift apart
 /** px: pixels per picture unit (more for photos than for the live view); flip: this copy is turned round */
 function compose(c, src, W, H, dt, { px = 1, flip = false } = {}) {
@@ -117,6 +119,7 @@ function compose(c, src, W, H, dt, { px = 1, flip = false } = {}) {
     drawSrc: (g) => { if (synced() && seen.ok && px === 1 && !flip && !S.photo && seen.width === W && seen.height === H) g.drawImage(seen, 0, 0, W, H); else if (S.filter.cut && extra.cut?.ready && px === 1 && !flip && !S.photo && snap.width === W) g.drawImage(snap, 0, 0, W, H); else drawSource(g, src, W, H); },
     mask: () => (extra.cut?.ready ? extra.cut.mask : null),
     layer() { const w = Math.round(W * px); const h = Math.round(H * px); if (layer.width !== w || layer.height !== h) { layer.width = w; layer.height = h; } const g = layer.getContext('2d'); g.setTransform(px, 0, 0, px, 0, 0); return g; },
+    solid: (g) => { const s3 = solid(); if (!s3) return false; try { const cv = s3.draw(S.filter.solid, W * px, H * px, fit(src, W, H).k * px, clock, dt, px !== 1 || !!S.photo); if (!cv) return true; g.save(); if (src.mirror) { g.translate(W, 0); g.scale(-1, 1); } g.drawImage(cv, 0, 0, W, H); g.restore(); return true; } catch (e) { console.warn('solid', e); extra.solid = null; S.no3d = true; return false; } },
     shade: (name, o) => { if (!extra.shade) return null; try { return extra.shade.draw(name, src, fit(src, W, H), W, H, px, clock, o); } catch (e) { console.warn('style', e); extra.shade = null; hint(T().fxFail, 4000); return null; } },
   };
   if (S.filter.base) S.filter.base(c, env); else env.drawSrc(c);
@@ -124,11 +127,15 @@ function compose(c, src, W, H, dt, { px = 1, flip = false } = {}) {
 }
 
 // ---------- parts fetched only when a filter needs them ----------
-const extra = { cut: null, shade: null, going: {} };
-function fresh() { stillRuns = 0; seen.ok = false; cutRuns = 0; extra.cut?.clear(); }
+const extra = { cut: null, shade: null, solid: null, going: {} };
+function fresh() { stillRuns = 0; extra.solid?.clear(); seen.ok = false; cutRuns = 0; extra.cut?.clear(); }
 function fetchFor(f) {
   const get = (key, make) => (extra[key] || (extra.going[key] ??= make().then((v) => { extra[key] = v; fresh(); if (S.filter === f) hint(T().hints[f.id] || '', 2600); }).catch((e) => { console.warn(key, e); if (S.filter === f && S.screen === 'camera') hint(e.net || /fetch|import|load/i.test(e.message) ? T().faceNet : T().fxFail, 5000); }).finally(() => { delete extra.going[key]; })));
   if (f.cut) get('cut', async () => { const { Cutout } = await import('./cutout.js'); const c = new Cutout(); await c.load((n) => { if (S.filter.cut && S.screen === 'camera') hint(n < 100 ? fill(T().cutting, { n }) : '', 0); }); return c; });
+  if (f.solid && !S.no3d) (async () => {
+    if (!extra.solid) { extra.going.solid ??= import('./solid/solid.js').then(({ Solid }) => { extra.solid = new Solid(); }); await extra.going.solid; }
+    if (!extra.solid.has(f.solid)) { if (S.filter === f && ready && S.screen === 'camera') hint(T().dressing, 0); await extra.solid.want(f.solid); if (S.filter === f) { fresh(); hint(T().hints[f.id] || '', 2600); } }
+  })().catch((e) => { console.warn('solid', e); delete extra.going.solid; if (!e.net) S.no3d = true; if (S.filter === f && S.screen === 'camera') hint('', 0); });
   if (f.shade) get('shade', async () => { const { Shade } = await import('./gl.js'); return new Shade(); });
 }
 let cutRuns = 0; let cutFrame = -1; let cutAt = 0;
@@ -140,7 +147,7 @@ function cut(src, now, W, H, force = false) {
 }
 function track(src, now, W, H, force = false) {
   if (!ready || !S.filter.face) return;
-  if (S.photo) { if (stillRuns >= 4) return; stillRuns++; } else if (!force) {
+  if (S.photo && !S.clip) { if (stillRuns >= 4) return; stillRuns++; } else if (!force) {
     if (cam.currentTime === lastFrame || now - lastDetect < tracker.interval) return;
     lastFrame = cam.currentTime;
   }
@@ -148,6 +155,7 @@ function track(src, now, W, H, force = false) {
   if (synced() && !S.photo) { if (seen.width !== W || seen.height !== H) { seen.width = W; seen.height = H; } drawSource(seen.getContext('2d', { alpha: false }), src, W, H); seen.ok = true; }
   let found; try { found = tracker.detect(src.el, now); } catch (e) { console.warn('tracking', e); if (tracker.kind === 'GPU') { ready = false; prepare(true); } else ready = false; return; }
   if (!found) return;
+  if (S.filter.solid) extra.solid?.track(found, src.el, src.w, src.h, now, (force || !!S.photo) && !S.clip);
   if (!S.photo && !S.rec) tracker.settle();
   const { k, dx, dy } = fit(src, W, H);
   memory.update(found.map((l) => project(l, (p) => { const x = dx + p.x * src.w * k; return { x: src.mirror ? W - x : x, y: dy + p.y * src.h * k }; }, src.mirror)), now);
@@ -249,13 +257,13 @@ function buildStrip() {
     const c = document.createElement('canvas'); c.width = c.height = 132; const s = document.createElement('span'); s.textContent = T().filters[f.id]; b.append(c, s); b.onclick = () => { choose(f); if (f.id === 'mybg' && !S.bg) $('bgFile').click(); }; return b;
   }));
   // paint thumbnails a few at a time so the first screen is never held up
-  const run = ++painting; const list = [...FILTERS]; let i = 0; const next = () => { if (run !== painting || i >= list.length) return; const f = list[i]; const c = $('strip').children[i++].firstChild; setDetail(5); thumbnail(c.getContext('2d'), f, 132, restingFace, T()); setTimeout(next, 16); };
+  const run = ++painting; const list = [...FILTERS]; let i = 0; const next = () => { if (run !== painting || i >= list.length) return; const f = list[i]; const c = $('strip').children[i++].firstChild; setDetail(5); thumbnail(c.getContext('2d'), f, 132, restingFace, T()); if (f.pic && !S.no3d) { const im = new Image(); im.onload = () => { const g = c.getContext('2d'); g.clearRect(0, 0, 132, 132); g.drawImage(im, 0, 0, 132, 132); }; im.src = f.pic; } setTimeout(next, 16); };
   setTimeout(next, 60);
 }
 // the rest of the filters come with the camera, not with the first page
 let rest = null; let last = keep.get('filter', 'wreath');
 function more() {
-  return (rest ??= Promise.all([import('./more.js'), import('./funny.js'), import('./guise.js')]).then(([{ MORE }, { FUNNY }, { GUISE }]) => { for (const l of [MORE, FUNNY, GUISE]) addFilters(l); buildStrip(); tabs(); if (last !== S.filter.id && !touched) { const f = byId(last); if (f.id === last) choose(f); } center(false); group(); }).catch((e) => { console.warn('more', e); rest = null; }));
+  return (rest ??= Promise.all([import('./more.js'), import('./funny.js'), import('./guise.js'), import('./solid/list.js')]).then(([{ MORE }, { FUNNY }, { GUISE }, { SOLID, IN3D }]) => { for (const l of [MORE, FUNNY, GUISE, SOLID]) addFilters(l); for (const id in IN3D) Object.assign(byId(id), { solid: IN3D[id], pic: `icons/3d-${id}.webp` }); if (S.filter.solid) fetchFor(S.filter); buildStrip(); tabs(); if (last !== S.filter.id && !touched) { const f = byId(last); if (f.id === last) choose(f); } center(false); group(); }).catch((e) => { console.warn('more', e); rest = null; }));
 }
 let touched = false;
 function tabs() {
@@ -426,4 +434,4 @@ addEventListener('pagehide', () => { stopCamera(); closeMic(); });
 buildStrip(); words(); requestAnimationFrame(loop);
 window.__arcamTrack?.('page_view', { lang: S.lang });
 if ('serviceWorker' in navigator && isSecureContext && !window.AR_TEST) addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
-if (window.AR_TEST) window.AR = { S, synced, spriteLoad, tracker, memory, choose, setMode, takePhoto, compose, source, cut, result, more, prepare, frameOf, extra, view, FILTERS, get ready() { return ready; } };
+if (window.AR_TEST) window.AR = { S, synced, track, advance: (s) => { clock += s; }, spriteLoad, tracker, memory, choose, setMode, takePhoto, compose, source, cut, result, more, prepare, frameOf, extra, view, FILTERS, get ready() { return ready; } };
