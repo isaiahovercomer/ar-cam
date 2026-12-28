@@ -100,14 +100,6 @@ const gradcap = {
   },
 };
 
-const straw = {
-  async load(S) {
-    const { scene } = await S.model('straw.glb'); const group = new T.Group();
-    for (const o of parts(scene)) { const m = fine(o.material); const weave = m.name.startsWith('straw'); m.side = T.DoubleSide; m.shadowSide = T.DoubleSide; m.metalness = 0; m.roughness = weave ? 0.7 : 0.9; m.color.set(weave ? 0xffeecb : 0x8a2f22); S.dress(m, { rim: 0.1, thin: weave ? 0.12 : 0 }); group.add(new T.Mesh(plain(o), m)); }
-    cast(group); return { group, dark: 0.75, skull: 1.05, fit(q, s, t, dt) { const w = q.width; const k = 1 - ease((t - s.born) / 0.6); group.scale.setScalar(w); group.scale.multiplyScalar(1.07); group.position.set(0, 0.95 + own(q, 10, 1) * 0.6 + k * 9, 0.2 + own(q, 10, 2) * 0.5); sway(group, q, s, dt, 0.9); } };
-  },
-};
-
 /** wings beat about the body's own line */
 function beat(m, S, uniforms, hinge) {
   const base = m.onBeforeCompile; m.onBeforeCompile = (s) => { base(s); Object.assign(s.uniforms, uniforms); const code = (v, move) => `{ float side = sign(position.x); float far = smoothstep(${hinge[0].toFixed(2)}, ${hinge[1].toFixed(2)}, abs(position.x)) ; float a = side * uBeat * (0.55 + 0.45 * smoothstep(0.0, ${hinge[2].toFixed(1)}, abs(position.x))) * far; float c = cos(a), n = sin(a); vec3 h = ${move ? `vec3(side * ${hinge[0].toFixed(2)}, ${hinge[3].toFixed(2)}, 0.0)` : 'vec3(0.0)'}; ${v} -= h; ${v}.xy = vec2(c * ${v}.x - n * ${v}.y, n * ${v}.x + c * ${v}.y); ${v} += h; }`;
@@ -170,4 +162,4 @@ const china = (pattern) => ({
   },
 });
 
-export const MORE = { specs, pilot, space, tophat, phones, gradcap, straw, butterfly, bird, olive, china: china('waves'), sakura: china('sakura'), koi: china('koi') };
+export const MORE = { specs, pilot, space, tophat, phones, gradcap, butterfly, bird, olive, china: china('waves'), sakura: china('sakura'), koi: china('koi') };
