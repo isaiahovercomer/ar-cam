@@ -18,6 +18,7 @@ import {
   upsertOAuthUser,
   verifyToken,
 } from '../_lib/auth.js';
+import { recordLoginGeo } from '../_lib/login-geo.js';
 
 function appendQuery(path, key, value) {
   const safe = sanitizeReturnTo(path);
@@ -253,6 +254,7 @@ async function handleCallback(request, env, provider) {
     ]);
   }
 
+  await recordLoginGeo(request, env, provider);
   const sessionCookie = await createSessionCookie(result.user, request, env);
   return redirectWithCookies(returnTo, [clearState, sessionCookie]);
 }
