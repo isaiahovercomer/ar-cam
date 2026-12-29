@@ -5,7 +5,7 @@ import { TEXT } from './i18n.js';
 import { drawScenes } from './scenes.js';
 import { Tracker } from './tracker.js';
 
-export const VERSION = '1.7.0';
+export const VERSION = '1.7.1';
 const DATE = '2026/12/28';
 const MAX_SECONDS = 60;
 const $ = (id) => document.getElementById(id);
